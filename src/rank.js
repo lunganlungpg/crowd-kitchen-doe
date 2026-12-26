@@ -132,13 +132,20 @@ export function rankAtRandom(set, strength, u) {
 /**
  * Numbers instead of ranks (points, grams, centimetres): recipe effects after removing the level
  * of each person. This is the mixed model with persons treated as fixed.
- * data: [{ set: [recipes], values: [numbers] }]
+ * data: [{ set: [recipes], values: [numbers] }]. A sample that somebody did not score is null, "" or
+ * NaN and is left out. A person with a single score says nothing about differences.
  */
 export function compareNumbers(v, data) {
   const C = range(v).map(() => new Array(v).fill(1 / v));
   const b = new Array(v).fill(0);
-  let [ss, n] = [0, 0];
-  for (const { set, values } of data) {
+  let [ss, n, people] = [0, 0, 0];
+  const given = (y) => y !== null && y !== undefined && y !== "" && Number.isFinite(+y);
+  for (const one of data) {
+    if (one.set.length !== one.values.length) throw new Error("one value for each recipe, please");
+    const keep = one.set.map((_, i) => i).filter((i) => given(one.values[i]));
+    if (keep.length < 2) continue;
+    const [set, values] = [keep.map((i) => one.set[i]), keep.map((i) => +one.values[i])];
+    people++;
     const m = values.reduce((s, y) => s + y, 0) / set.length;
     set.forEach((a, i) => {
       b[a] += values[i] - m;
@@ -152,7 +159,7 @@ export function compareNumbers(v, data) {
   if (!V) throw new Error("the recipes fall into groups that nobody compared");
   const effect = V.map((r) => r.reduce((s, x, j) => s + x * b[j], 0));
   const rest = ss - effect.reduce((s, x, i) => s + x * b[i], 0);
-  const df = n - data.length - v + 1;
+  const df = n - people - v + 1;
   const s2 = df > 0 ? rest / df : NaN;
   const cov = V.map((r) => r.map((x) => (x - 1 / v) * s2));
   return { strength: effect, cov, se: cov.map((r, i) => Math.sqrt(r[i])), df };

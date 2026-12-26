@@ -205,3 +205,33 @@ test("blind codes are different", () => {
   assert.equal(new Set(c).size, 40);
   assert.ok(c.every((x) => x >= 100 && x <= 999));
 });
+
+test("numbers: a sample without a score is left out", () => {
+  const u = C.random(5);
+  const sets = C.assign(6, 3, 40, 2);
+  const data = sets.map((set) => ({ set, values: set.map((a) => a + 3 * u() + 10 * (u() < 0.5)) }));
+  const gaps = structuredClone(data);
+  gaps[3].values[1] = null;
+  gaps[8].values[0] = "";
+  gaps[9].values = [NaN, 4, undefined]; // one score is left: no comparison
+  const without = data
+    .map((d, i) => ({ d, drop: { 3: [1], 8: [0], 9: [0, 1, 2] }[i] ?? [] }))
+    .map(({ d, drop }) => ({
+      set: d.set.filter((_, i) => !drop.includes(i)),
+      values: d.values.filter((_, i) => !drop.includes(i)),
+    }))
+    .filter((d) => d.set.length);
+  const [a, b] = [C.compareNumbers(6, gaps), C.compareNumbers(6, without)];
+  assert.ok(a.strength.every(Number.isFinite) && a.se.every((x) => x > 0));
+  assert.deepEqual(a, b);
+  assert.throws(() => C.compareNumbers(6, [{ set: [0, 1], values: [1] }]));
+});
+
+test("answers survive the dashes of phones", () => {
+  const code = C.packAnswer(7, [2, 0, 1]);
+  for (const dash of ["\u2013", "\u2014", "\u2011", " \u2013 "]) {
+    const sent = code.replaceAll("-", dash);
+    assert.deepEqual(C.unpackAnswer(sent), { person: 7, order: [2, 0, 1] });
+    assert.equal(C.collect(`mine: ${sent}, thanks!`, C.assign(8, 3, 20)).people, 1);
+  }
+});

@@ -1,0 +1,41 @@
+{
+  "name": "crowd-kitchen-doe",
+  "version": "0.1.0",
+  "description": "Taste tests with a crowd",
+  "type": "module",
+  "exports": "./src/index.js",
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "author": "Lunganlung P. G.",
+  "license": "MIT",
+  "keywords": [
+    "citizen science",
+    "incomplete block design",
+    "Plackett-Luce",
+    "Bradley-Terry",
+    "ranking",
+    "sensory analysis",
+    "participatory trials"
+  ],
+  "homepage": "https://lunganlungpg.github.io/crowd-kitchen-doe/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lunganlungpg/crowd-kitchen-doe.git"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "examples": "node examples/run.js",
+    "format": "prettier --write src tests examples",
+    "check": "prettier --check src tests examples"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  },
+  "prettier": {
+    "printWidth": 100
+  }
+}

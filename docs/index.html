@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crowd-kitchen-doe: Taste tests with a crowd</title>
+<meta name="description" content="Two hundred people try three recipes each. Together they rank twenty, without accounts, servers or apps.">
+<style>
+:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--s3:#009e7f;--grey:#9a9a9a;--cell:#ecebe6}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#e06a2c;--s3:#10a585;--grey:#7d7d7d;--cell:#333}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 64px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}h2{font-size:1.35rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:1px solid var(--line)}
+p{max-width:46em;margin:.5em 0 1em}a{color:var(--s1)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}
+.demo{font:14px/1.45 system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.c{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;gap:2px;color:var(--muted);flex:1 1 150px;max-width:230px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}input[type=range]{width:100%;min-height:28px;accent-color:var(--s1)}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;min-height:42px}button{cursor:pointer}button:hover{border-color:var(--s1)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px system-ui,sans-serif;fill:var(--muted)}svg text.i{fill:var(--ink)}svg text.m{text-anchor:middle;dominant-baseline:central}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0}.stats b{display:block;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}.stats span{color:var(--muted);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin:4px 0}.key i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}.key i.b{height:12px;width:12px;border-radius:2px}
+.note{color:var(--muted);font-size:13px;margin:.6em 0 0;max-width:none}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 24px}.two h3{font-size:14px;margin:0 0 6px;font-weight:600}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:12px;color:var(--ink);white-space:nowrap;display:none}
+table{border-collapse:collapse;font:14px system-ui,sans-serif}td,th{border-bottom:1px solid var(--line);padding:5px 14px 5px 0;text-align:right;font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:500}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body><main>
+<h1>Taste tests with a crowd</h1>
+<p>Nobody can bake twenty breads. But two hundred people can bake three each, and together they find the best one. This page makes the plan, gives everybody a personal link, and turns their short answers into one ranking. There are no accounts, and no server: everything travels in the link and in a code of about ten letters.</p>
+<nav><a href="#plan">Start a test</a><a href="#board">Leaderboard</a><a href="#leave">When people drop out</a><a href="https://github.com/lunganlungpg/crowd-kitchen-doe/blob/main/docs/methods.md">Maths</a><a href="https://github.com/lunganlungpg/crowd-kitchen-doe">Code</a></nav>
+<div id="guest" hidden></div>
+<div id="host">
+<section id="plan"><h2>1. Start a test</h2>
+<div class="demo"><div class="c"><label style="max-width:none;flex:1 1 260px">Name of the test<input id="ti" type="text" value="Best simple bread" maxlength="80"></label><label>Recipes for each person<select id="k"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label><label>People you will ask <output id="n-o"></output><input type="range" id="n" min="10" max="400" step="5" value="120"></label></div>
+<label style="max-width:none">Recipes, varieties or roasts, one in each line<textarea id="it" rows="8"></textarea></label>
+<label style="flex-direction:row;align-items:center;gap:8px;max-width:none;margin:8px 0"><input type="checkbox" id="bl"> Show three-digit codes instead of names (you hand out the samples)</label>
+<div id="st"></div><p class="note" id="adv"></p>
+<div class="c" style="margin-top:8px"><button id="copy">Copy all links</button><button id="one">Copy one link for everybody</button><button id="see">See it as person 1</button></div><p class="note" id="cn"></p></div></section>
+<section id="board"><h2>2. Collect the answers</h2>
+<p>Paste everything that you received: a whole chat, mails, a column of a table. The page finds the codes in it.</p>
+<div class="demo"><textarea id="ans" rows="4" placeholder="Anna: K-Q-CAB-M  Ben: K-5-ABC-F …" aria-label="Received answers"></textarea><div class="c" style="margin-top:8px"><button id="pre">Fill with pretend answers</button><button id="emp">Empty</button></div>
+<div id="lst"></div><div id="lb"></div><p class="note" id="ln"></p></div></section>
+<section id="leave"><h2>3. When people drop out</h2>
+<p>Lines join recipes that the same person tried. As long as everything hangs together, there is one ranking for all. Compare a plan that keeps all pairs even with sets drawn at random.</p>
+<div class="demo"><div class="c"><label>Recipes <output id="v-o"></output><input type="range" id="v" min="6" max="40" value="20"></label><label>People asked <output id="m-o"></output><input type="range" id="m" min="10" max="300" step="5" value="60"></label><label>Leave without an answer <output id="q-o"></output><input type="range" id="q" min="0" max="80" step="5" value="40"></label><button id="ag">Again</button></div><div class="two"><div><h3>Even plan</h3><div id="g1"></div><p class="note" id="t1"></p></div><div><h3>Random sets</h3><div id="g2"></div><p class="note" id="t2"></p></div></div></div></section>
+</div>
+<style>[hidden]{display:none!important}textarea,input[type=text]{width:100%;font:15px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px}h3{font-size:14px;margin:0 0 6px;font-weight:600}.pick{display:flex;flex-direction:column;gap:8px;max-width:520px}.pick button{text-align:left;font-size:17px;padding:14px;display:flex;justify-content:space-between}.pick button.on{border:2px solid var(--s1)}.pick b{color:var(--s1)}.code{font:600 1.6rem ui-monospace,monospace;letter-spacing:.06em;margin:10px 0}#lb td:nth-child(2),#lb th:nth-child(2){text-align:left}#lb td .bar{display:inline-block;height:12px;background:var(--s1);border-radius:3px;vertical-align:middle}</style>
+</main>
+<script>
+/* small helpers: matrices, random numbers, charts */
+const $=id=>document.getElementById(id),val=id=>+$(id).value,out=(id,t)=>{$(id+'-o').textContent=t};
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−'):'–';
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=u=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u());
+const shuffle=(a,u)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(u()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>Array.from({length:n},(_,i)=>i),zeros=(n,m)=>range(n).map(()=>new Array(m).fill(0));
+const T=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const mul=(A,B)=>{const m=B[0].length;return A.map(r=>{const o=new Array(m).fill(0);r.forEach((a,k)=>{if(a)for(let j=0;j<m;j++)o[j]+=a*B[k][j]});return o})};
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...range(n).map(j=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=c;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
+const trace=A=>A.reduce((s,r,i)=>s+r[i],0);
+function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let t=Math.ceil(a/s-1e-9)*s;t<=b+s*1e-9;t+=s)o.push(+t.toPrecision(12));return o}
+const short=t=>Math.abs(t)>=1e5?t.toLocaleString('en-US',{notation:'compact'}):(''+(+t.toPrecision(6))).replace('-','−');
+/* line and point chart: {x:[a,b], y:[a,b], xl, yl, h, series:[{name,color,pts,dash,dots,area}], marks:[{x|y,label}], fx, fy} */
+function chart(id,o){const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),H=o.h||270,L=58,R=16,TT=26,B=42,X=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R),Y=v=>H-B-(v-o.y[0])/(o.y[1]-o.y[0])*(H-B-TT),cl=v=>Math.max(o.y[0],Math.min(o.y[1],v));
+const fx=o.fx||short,fy=o.fy||short;let s='';
+for(const t of(o.yt||ticks(...o.y)))s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${fy(t)}</text>`;
+for(const t of(o.xt||ticks(...o.x,W<500?4:7)))s+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${fx(t)}</text>`;
+s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--grey)"/><text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${o.xl||''}</text><text x="${L-46}" y="14">${o.yl||''}</text>`;
+for(const m of o.marks||[]){if('x' in m&&m.x>=o.x[0]&&m.x<=o.x[1]){const e=X(m.x)>W*.7;s+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${TT}" y2="${H-B}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${X(m.x)+(e?-5:5)}" y="${TT+10}" text-anchor="${e?'end':'start'}">${m.label||''}</text>`}
+if('y' in m&&m.y>=o.y[0]&&m.y<=o.y[1])s+=`<line x1="${L}" x2="${W-R}" y1="${Y(m.y)}" y2="${Y(m.y)}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${W-R}" y="${Y(m.y)-5}" text-anchor="end">${m.label||''}</text>`}
+for(const q of o.series){const p=q.pts.filter(a=>Number.isFinite(a[1]));if(q.dots)for(const a of p)s+=`<circle cx="${X(a[0]).toFixed(1)}" cy="${Y(cl(a[1])).toFixed(1)}" r="${q.r||4}" fill="${q.color}" stroke="var(--panel)" stroke-width="1.5"${a[2]?`><title>${a[2]}</title></circle>`:'/>'}`;
+if(!q.dots||q.line)s+=`<path d="${p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(cl(a[1])).toFixed(1)).join('')}" fill="none" stroke="${q.color}" stroke-width="2"${q.dash?' stroke-dasharray="6 4"':''}/>`}
+el.className='wrap';el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||o.yl||''}">${s}<line class="h" y1="${TT}" y2="${H-B}" stroke="var(--grey)" visibility="hidden"/></svg><div class="tip"></div>`;
+const L0=o.series.filter(q=>!q.dots||q.line);if(!L0.length)return;const v=el.firstChild,h=v.querySelector('.h'),tip=el.lastChild;
+v.onpointermove=e=>{const b=v.getBoundingClientRect(),x=o.x[0]+((e.clientX-b.left)*W/b.width-L)/(W-L-R)*(o.x[1]-o.x[0]);if(x<o.x[0]||x>o.x[1]){v.onpointerleave();return}const nr=q=>q.pts.reduce((a,c)=>Math.abs(c[0]-x)<Math.abs(a[0]-x)?c:a),a=nr(L0[0]);h.setAttribute('x1',X(a[0]));h.setAttribute('x2',X(a[0]));h.setAttribute('visibility','visible');tip.innerHTML=(o.xn||'')+' '+fx(a[0])+L0.map(q=>`<br>${q.name}: ${(o.ft||fy)(nr(q)[1])}`).join('');tip.style.display='block';const px=X(a[0])*b.width/W;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,px+10))+'px';tip.style.top='26px'};
+v.onpointerleave=()=>{h.setAttribute('visibility','hidden');tip.style.display='none'}}
+const key=(id,k)=>{$(id).className='key';$(id).innerHTML=k.map(([c,t,b])=>`<span><i${b?' class="b"':''} style="background:${c}"></i>${t}</span>`).join('')};
+const stats=(id,s)=>{$(id).className='stats';$(id).innerHTML=s.map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('')};
+/* field map: cell(r,c) gives null or {t:text, a:strength 0..1, color, b:border, title} */
+function field(id,R,C,cell,click,max=460){const w=44,el=$(id);let s='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const q=cell(r,c);const at=`x="${c*w+1.5}" y="${r*w+1.5}" width="${w-3}" height="${w-3}" rx="3"`;
+if(!q){s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="transparent" stroke="var(--line)" stroke-dasharray="3 3"/></g>`;continue}
+s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="var(--cell)"/>${q.a?`<rect ${at} fill="${q.color||'var(--s1)'}" opacity="${Math.min(1,q.a).toFixed(3)}"/>`:''}${q.b?`<rect ${at} fill="none" stroke="${q.b}" stroke-width="3"/>`:''}<text class="m i" x="${c*w+w/2}" y="${r*w+w/2}" style="font-size:${(''+(q.t??'')).length>2?12:15}px${q.ink?';fill:'+q.ink:''}">${q.t??''}</text>${q.title?`<title>${q.title}</title>`:''}</g>`}
+el.innerHTML=`<svg viewBox="0 0 ${C*w} ${R*w}" style="max-width:${Math.min(max,C*w)}px${click?';cursor:pointer':''}" role="img" aria-label="Field layout">${s}</svg>`;if(click)el.firstChild.onclick=e=>{const g=e.target.closest('g');if(g)click(+g.dataset.r,+g.dataset.c)}}
+let bars=(id,rows,o={})=>{const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),h=30,L=o.left||150,R=64,m=o.max||Math.max(...rows.map(r=>r[1]).filter(Number.isFinite)),H=rows.length*h+6;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||'Bar chart'}">`+rows.map(([n,v,c],i)=>{const b=Number.isFinite(v)?Math.max(0,Math.min(1,v/m))*(W-L-R):0,rx=o.ref!=null?o.ref/m*(W-L-R):-1,tx=rx>=b-1&&rx<b+44?rx+6:b+6;return`<text class="i" x="${L-8}" y="${i*h+20}" text-anchor="end">${n}</text><rect x="${L}" y="${i*h+7}" width="${b.toFixed(1)}" height="18" rx="3" fill="${c||'var(--s1)'}"><title>${n}: ${(o.f||fmt)(v)}</title></rect><text class="i" x="${L+tx}" y="${i*h+20}">${(o.f||fmt)(v)}</text>`}).join('')+(o.ref!=null?`<line x1="${L+o.ref/m*(W-L-R)}" x2="${L+o.ref/m*(W-L-R)}" y1="2" y2="${H-2}" stroke="var(--ink)" stroke-dasharray="3 3"/>`:'')+'</svg>'};
+const live=(ids,f)=>{ids.forEach(i=>$(i).oninput=f);window.addEventListener('resize',f);f()};
+const K=(()=>{const M={};
+Object.assign(M,(()=>{
+// Who tries what. Volunteer number i always gets the same recipes, so no server has to remember it.
+
+function random(seed) {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffled(list, u) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(u() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+
+/**
+ * Sets of k out of v recipes for n volunteers. Every set is chosen so that recipes and pairs of
+ * recipes stay as even as possible after each volunteer. So the plan is good at any length: nobody
+ * has to know in advance how many people will join. The order inside a set is random.
+ */
+function assign(v, k, n, seed = 1) {
+  if (!(k >= 2 && k < v))
+    throw new Error("each person tries at least 2 recipes, but not all of them");
+  const u = random(seed);
+  const times = new Array(v).fill(0);
+  const met = range(v).map(() => new Array(v).fill(0));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let best = null;
+    const least = Math.min(...times);
+    const start = range(v).filter((a) => times[a] === least);
+    for (let t = 0; t < 12; t++) {
+      // start with a recipe that was tried least, then add the ones that met the others least
+      const set = [start[Math.floor(u() * start.length)]];
+      while (set.length < k) {
+        let [low, pick] = [Infinity, -1];
+        for (let b = 0; b < v; b++) {
+          if (set.includes(b)) continue;
+          const c =
+            set.reduce((s, a) => s + 2 * met[a][b] + 1, 0) + 1.5 * (times[b] - least) + 0.4 * u();
+          if (c < low) [low, pick] = [c, b];
+        }
+        set.push(pick);
+      }
+      let cost = 0;
+      set.forEach((a, x) => {
+        cost += 2 * times[a];
+        for (let y = 0; y < x; y++) cost += 2 * met[a][set[y]] + 1;
+      });
+      if (!best || cost < best.cost - 1e-9) best = { cost, set };
+    }
+    for (const a of best.set) {
+      times[a]++;
+      for (const b of best.set) if (a !== b) met[a][b]++;
+    }
+    out.push(shuffled(best.set, u));
+  }
+  return out;
+}
+
+/** The usual shortcut: everybody gets a random set. */
+const assignAtRandom = (v, k, n, seed = 1) => {
+  const u = random(seed);
+  return range(n).map(() => shuffled(range(v), u).slice(0, k));
+};
+
+/** How often each pair of recipes was tried by the same person. */
+function meetings(v, sets) {
+  const M = range(v).map(() => new Array(v).fill(0));
+  for (const s of sets) for (const a of s) for (const b of s) if (a !== b) M[a][b]++;
+  return M;
+}
+
+/** Groups of recipes that are linked through common tasters. More than one: no common ranking. */
+function islands(v, sets) {
+  const up = range(v);
+  const root = (a) => (up[a] === a ? a : (up[a] = root(up[a])));
+  for (const s of sets) for (const b of s) up[root(b)] = root(s[0]);
+  return new Set(range(v).map(root)).size;
+}
+
+/** The people who stay: each one leaves with probability p. */
+const survivors = (sets, p, u) => sets.filter(() => u() >= p);
+return{random,shuffled,assign,assignAtRandom,meetings,islands,survivors}})());
+Object.assign(M,(()=>{
+// From many small rankings to one: the Plackett-Luce model (Bradley-Terry for pairs).
+
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+
+/** Inverse of a symmetric positive definite matrix, by Gauss-Jordan elimination. */
+function inverse(A) {
+  const n = A.length;
+  const M = A.map((r, i) => [...r, ...range(n).map((j) => +(i === j))]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-12) return null;
+    [M[c], M[p]] = [M[p], M[c]];
+    const d = M[c][c];
+    for (let j = c; j < 2 * n; j++) M[c][j] /= d;
+    for (let r = 0; r < n; r++)
+      if (r !== c && M[r][c]) {
+        const f = M[r][c];
+        for (let j = c; j < 2 * n; j++) M[r][j] -= f * M[c][j];
+      }
+  }
+  return M.map((r) => r.slice(n));
+}
+
+/**
+ * Strength of each recipe on the logit scale, average 0, with covariance matrix.
+ * rankings: lists of recipe numbers, best first. A weak prior (normal, sd `prior`) keeps recipes
+ * finite that always won or always lost.
+ */
+function plackettLuce(v, rankings, { prior = 3, steps = 50 } = {}) {
+  const x = new Array(v).fill(0);
+  const w = 1 / prior ** 2;
+  let H;
+  for (let it = 0; it < steps; it++) {
+    const g = x.map((a) => -w * a);
+    H = range(v).map((i) => range(v).map((j) => (i === j ? w : 0)));
+    for (const r of rankings) {
+      const e = r.map((a) => Math.exp(x[a]));
+      for (let s = 0; s < r.length - 1; s++) {
+        let total = 0;
+        for (let j = s; j < r.length; j++) total += e[j];
+        g[r[s]] += 1;
+        for (let j = s; j < r.length; j++) {
+          const p = e[j] / total;
+          g[r[j]] -= p;
+          H[r[j]][r[j]] += p;
+          for (let l = s; l < r.length; l++) H[r[j]][r[l]] -= (p * e[l]) / total;
+        }
+      }
+    }
+    const V = inverse(H);
+    const step = V.map((row) => row.reduce((s, a, j) => s + a * g[j], 0));
+    const big = Math.max(...step.map(Math.abs));
+    step.forEach((d, i) => (x[i] += big > 2 ? (2 * d) / big : d));
+    if (big < 1e-9) break;
+  }
+  const V = inverse(H);
+  // average 0: centre estimates and covariance
+  const m = x.reduce((s, a) => s + a, 0) / v;
+  const rows = V.map((r) => r.reduce((s, a) => s + a, 0) / v);
+  const all = rows.reduce((s, a) => s + a, 0) / v;
+  const cov = V.map((r, i) => r.map((a, j) => a - rows[i] - rows[j] + all));
+  return { strength: x.map((a) => a - m), cov, se: cov.map((r, i) => Math.sqrt(r[i])) };
+}
+
+/** Standard error of the difference of two recipes, averaged over all pairs. */
+function averageError({ cov }) {
+  const v = cov.length;
+  let s = 0;
+  for (let i = 0; i < v; i++)
+    for (let j = 0; j < i; j++) s += cov[i][i] + cov[j][j] - 2 * cov[i][j];
+  return Math.sqrt((2 * s) / (v * (v - 1)));
+}
+
+/**
+ * Average error that a plan can promise before anybody has answered, for recipes of about equal
+ * strength. Each pair in a set of k brings the same information. Infinity if the plan has islands.
+ */
+function promisedError(v, sets) {
+  const L = range(v).map(() => new Array(v).fill(1 / v));
+  for (const set of sets) {
+    const k = set.length;
+    let c = 0;
+    for (let m = 2; m <= k; m++) c += (m - 1) / (m * k * (k - 1));
+    for (const a of set)
+      for (const b of set)
+        if (a !== b) {
+          L[a][a] += c;
+          L[a][b] -= c;
+        }
+  }
+  const V = inverse(L);
+  if (!V || V.some((r) => r.some((x) => Math.abs(x) > 1e6))) return Infinity;
+  return Math.sqrt((2 * (V.reduce((s, r, i) => s + r[i], 0) - 1)) / (v - 1));
+}
+
+/**
+ * Chance of being the best, by drawing strengths from their approximate normal distribution.
+ * Honest companion of every leaderboard.
+ */
+function chanceToBeBest({ strength, cov }, u, draws = 4000) {
+  const v = strength.length;
+  const L = range(v).map(() => new Array(v).fill(0));
+  for (let i = 0; i < v; i++)
+    for (let j = 0; j <= i; j++) {
+      let s = cov[i][j];
+      for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+      L[i][j] = i === j ? Math.sqrt(Math.max(s, 1e-12)) : s / L[j][j];
+    }
+  const wins = new Array(v).fill(0);
+  for (let d = 0; d < draws; d++) {
+    const z = range(v).map(() => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u()));
+    let [top, best] = [-Infinity, 0];
+    for (let i = 0; i < v; i++) {
+      let s = strength[i];
+      for (let j = 0; j <= i; j++) s += L[i][j] * z[j];
+      if (s > top) [top, best] = [s, i];
+    }
+    wins[best]++;
+  }
+  return wins.map((x) => x / draws);
+}
+
+/** One random ranking of a set under the model. */
+function rankAtRandom(set, strength, u) {
+  return set
+    .map((a) => [strength[a] - Math.log(-Math.log(1 - u() * (1 - 1e-12) - 1e-13)), a])
+    .sort((p, q) => q[0] - p[0])
+    .map((p) => p[1]);
+}
+
+/**
+ * Numbers instead of ranks (points, grams, centimetres): recipe effects after removing the level
+ * of each person. This is the mixed model with persons treated as fixed.
+ * data: [{ set: [recipes], values: [numbers] }]
+ */
+function compareNumbers(v, data) {
+  const C = range(v).map(() => new Array(v).fill(1 / v));
+  const b = new Array(v).fill(0);
+  let [ss, n] = [0, 0];
+  for (const { set, values } of data) {
+    const m = values.reduce((s, y) => s + y, 0) / set.length;
+    set.forEach((a, i) => {
+      b[a] += values[i] - m;
+      ss += (values[i] - m) ** 2;
+      n++;
+      set.forEach((c) => (C[a][c] -= 1 / set.length));
+      C[a][a]++;
+    });
+  }
+  const V = inverse(C);
+  if (!V) throw new Error("the recipes fall into groups that nobody compared");
+  const effect = V.map((r) => r.reduce((s, x, j) => s + x * b[j], 0));
+  const rest = ss - effect.reduce((s, x, i) => s + x * b[i], 0);
+  const df = n - data.length - v + 1;
+  const s2 = df > 0 ? rest / df : NaN;
+  const cov = V.map((r) => r.map((x) => (x - 1 / v) * s2));
+  return { strength: effect, cov, se: cov.map((r, i) => Math.sqrt(r[i])), df };
+}
+return{inverse,plackettLuce,averageError,promisedError,chanceToBeBest,rankAtRandom,compareNumbers}})());
+Object.assign(M,(()=>{
+// Everything that travels is text: the plan in a link, the answer in a short code.
+
+const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // without I, O, 0, 1
+const toBase64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const fromBase64 = (s) =>
+  new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+
+/** Plan {title, items, k, seed, codes} -> text for a link. */
+function packPlan({ title, items, k, seed, codes = false }) {
+  const raw = toBase64(JSON.stringify([title, items, k, seed, codes ? 1 : 0]));
+  return raw.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function unpackPlan(text) {
+  const [title, items, k, seed, codes] = JSON.parse(
+    fromBase64(text.replace(/-/g, "+").replace(/_/g, "/")),
+  );
+  if (!Array.isArray(items) || items.length < 3 || items.length > 60) throw new Error("bad plan");
+  return { title: String(title), items: items.map(String), k: +k, seed: +seed, codes: !!codes };
+}
+
+/** Three-digit blind codes, all different, the same for everybody. */
+function blindCodes(v, u) {
+  const out = new Set();
+  while (out.size < v) out.add(100 + Math.floor(u() * 900));
+  return [...out];
+}
+
+/** Check letter: finds every wrong letter and every swap of neighbours, up to one rare pair. */
+const check = (s) => LETTERS[[...s].reduce((a, c) => (a * 6 + LETTERS.indexOf(c)) % 31, 7)];
+
+/**
+ * An answer as a code such as K-7Q-CAB-X: volunteer, ranking of the own samples (A is the first
+ * one in the list), check letter. It contains no name and nothing about the person.
+ */
+function packAnswer(person, order) {
+  let [n, s] = [person, ""];
+  do {
+    s = LETTERS[n % 32] + s;
+    n = Math.floor(n / 32);
+  } while (n > 0);
+  const r = order.map((i) => "ABCDEFGH"[i]).join("");
+  return `K-${s}-${r}-${check(s + r)}`;
+}
+function unpackAnswer(text) {
+  const m = text
+    .trim()
+    .toUpperCase()
+    .match(/^K-([A-HJ-NP-Z2-9]{1,4})-([A-H]{2,8})-([A-HJ-NP-Z2-9])$/);
+  if (!m) return null;
+  const person = [...m[1]].reduce((a, c) => a * 32 + LETTERS.indexOf(c), 0);
+  const order = [...m[2]].map((c) => "ABCDEFGH".indexOf(c));
+  if (new Set(order).size !== order.length || Math.max(...order) >= order.length) return null;
+  return packAnswer(person, order) === m[0] ? { person, order } : null;
+}
+
+/** All codes in a text -> rankings. Repeated answers of a volunteer: the last one counts. */
+function collect(text, sets) {
+  const found = text.toUpperCase().match(/K-[A-Z0-9]{1,4}-[A-Z]{2,8}-[A-Z0-9]\b/g) ?? [];
+  const answers = new Map();
+  let bad = 0;
+  for (const f of found) {
+    const a = unpackAnswer(f);
+    if (!a || !sets[a.person] || sets[a.person].length !== a.order.length) bad++;
+    else answers.set(a.person, a.order);
+  }
+  return {
+    rankings: [...answers].map(([p, order]) => order.map((i) => sets[p][i])),
+    people: answers.size,
+    bad,
+  };
+}
+return{packPlan,unpackPlan,blindCodes,packAnswer,unpackAnswer,collect}})());
+return M})();
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),base=()=>location.href.split('#')[0],MAX=1000;
+$('it').value='No-knead white\nWhole wheat\nRye and caraway\nPotato bread\nOat porridge\nOlive oil\nMilk bread\nSpelt and honey\nBeer bread\nButtermilk\nSemolina\nWalnut\nSourdough mild\nSourdough strong\nSesame\nCorn bread';
+let note=0;const say=t=>{$('cn').textContent=t;clearTimeout(note);note=setTimeout(()=>$('cn').textContent='',9000)};
+const plan=()=>({title:$('ti').value.trim()||'Taste test',items:$('it').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,60),k:val('k'),seed:1,codes:$('bl').checked}),setsOf=p=>K.assign(p.items.length,p.k,MAX,p.seed);
+function host(){const p=plan(),v=p.items.length,n=val('n');out('n',n);const ok=v>p.k&&v>2;for(const b of['copy','one','see'])$(b).disabled=!ok;if(!ok){$('st').innerHTML='';$('adv').textContent=`Please enter more than ${Math.max(2,p.k)} recipes.`;return}const S=setsOf(p).slice(0,n),e=K.promisedError(v,S),half=K.promisedError(v,S.slice(0,Math.ceil(.6*n)));stats('st',[[v,'recipes'],[fmt(n*p.k/v,0),'people try each recipe'],[Number.isFinite(e)?fmt(100/(1+Math.exp(-2.8*e)),0)+' %':'–','smallest clear preference']]);
+$('adv').textContent=Number.isFinite(e)?`If all answer, you will notice a difference between two recipes (in 4 of 5 cases) when about ${fmt(100/(1+Math.exp(-2.8*e)),0)} of 100 people prefer one of them.`+(Number.isFinite(half)?` If 40 % do not answer, it takes ${fmt(100/(1+Math.exp(-2.8*half)),0)} of 100.`:' If 40 % do not answer, the recipes may fall into groups that cannot be compared. Ask more people.'):'Too few people: the recipes fall into groups that nobody compares.';board()}
+const link=(p,i)=>base()+'#p='+K.packPlan(p)+(i==null?'':'&i='+(i+1)),clip=async t=>{try{await navigator.clipboard.writeText(t);return true}catch{return false}};
+$('copy').onclick=async()=>{const p=plan(),n=val('n'),t=range(n).map(i=>`${i+1}\t${link(p,i)}`).join('\n');say(await clip(t)?`${n} personal links are copied, one in each line. Paste them into a table or a mail merge.`:'Copying is blocked in this browser.')};
+$('one').onclick=async()=>say(await clip(link(plan()))?'Copied. Everybody who opens it draws a number. That is easier for you and costs a little precision, because some numbers are drawn twice.':'Copying is blocked in this browser.');
+$('see').onclick=()=>guest(plan(),0,true);
+function board(){const p=plan(),v=p.items.length;if(v<=p.k)return;const S=setsOf(p),c=K.collect($('ans').value,S);$('lb').innerHTML='';$('lst').innerHTML='';if(!c.people){$('ln').textContent=c.bad?`${c.bad} codes do not belong to this test. Are the recipes and their order the same as when you sent the links?`:'';return}
+const m=K.plackettLuce(v,c.rankings,{prior:1.5}),u=K.random(5),ch=K.chanceToBeBest(m,u,3000),is=K.islands(v,c.rankings),o=range(v).sort((a,b)=>m.strength[b]-m.strength[a]),cd=K.blindCodes(v,K.random(p.seed)),top=Math.max(...ch),n=range(v).map(a=>c.rankings.filter(r=>r.includes(a)).length);
+stats('lst',[[c.people,'answers'],[fmt(100*ch[o[0]],0)+' %','chance that the first is really the best']]);
+$('lb').innerHTML='<div style="overflow-x:auto"><table><tr><th></th><th>Recipe</th><th>Tried</th><th>Beats an average one</th><th>Best of all</th></tr>'+o.map((a,i)=>`<tr><td>${i+1}</td><td>${esc(p.items[a])}${p.codes?` (${cd[a]})`:''}</td><td>${n[a]}</td><td>${fmt(100/(1+Math.exp(-m.strength[a])),0)} %</td><td style="text-align:left"><span class="bar" style="width:${Math.round(90*ch[a]/top)}px"></span> ${fmt(100*ch[a],0)} %</td></tr>`).join('')+'</table></div>';
+const g=o.filter(a=>ch[a]>.05).length;$('ln').textContent=(is>1?`Careful: the recipes still fall into ${is} groups that nobody compared. `:'')+(g>1?`${g} recipes have a real chance to be the best. More answers would separate them.`:'One recipe is clearly ahead.')+(c.bad?` ${c.bad} codes were not readable or do not belong to this test.`:'')}
+$('pre').onclick=()=>{const p=plan(),v=p.items.length;if(v<=p.k)return;const u=K.random(Date.now()%1e6),S=setsOf(p),g=()=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u()),t=range(v).map(()=>.9*g());$('ans').value=range(val('n')).filter(()=>u()>.3).map(i=>{const r=K.rankAtRandom(S[i],t,u);return K.packAnswer(i,r.map(a=>S[i].indexOf(a)))}).join('  ');board()};
+$('emp').onclick=()=>{$('ans').value='';board()};['ti','it','k','n','bl'].forEach(i=>$(i).oninput=host);$('ans').oninput=board;
+const top_=h=>document.querySelectorAll('main>h1,main>p,main>nav').forEach(e=>e.hidden=h);
+/* the page of one person */
+function guest(p,i,test){const S=setsOf(p);if(i==null||!(i>=0&&i<MAX)){let r=null;const key='crowd-'+p.title+p.items.length;try{r=localStorage.getItem(key)}catch{}i=r!=null?+r:Math.floor(Math.random()*Math.min(MAX,Math.max(60,p.items.length*12)));try{localStorage.setItem(key,i)}catch{}}
+const set=S[i],cd=K.blindCodes(p.items.length,K.random(p.seed)),nm=a=>p.codes?'Sample '+cd[a]:p.items[a];let ord=[];$('host').hidden=true;top_(true);$('guest').hidden=false;
+const show=()=>{const full=ord.length===set.length;$('guest').innerHTML=`<h2>${esc(p.title)}</h2><p>You are person ${i+1}. Try these ${set.length}, in this order: <b>${set.map(a=>esc(nm(a))).join('</b>, then <b>')}</b>.</p><p>Then tap them from best to worst.</p><div class="demo"><div class="pick">${set.map((a,j)=>`<button data-j="${j}" class="${ord.includes(j)?'on':''}"><span>${esc(nm(a))}</span><b>${ord.includes(j)?['best','second','third','fourth','fifth'][ord.indexOf(j)]:''}</b></button>`).join('')}</div>${full?`<p style="margin-top:16px">Send this code back to the person who invited you:</p><div class="code">${K.packAnswer(i,ord)}</div><div class="c"><button id="gc">Copy</button>${navigator.share?'<button id="gs">Send</button>':''}<button id="gr">Start again</button></div>`:''}<p class="note">The code holds your number and your ranking, nothing else. This page sends nothing.</p></div>${test?'<p><button id="gb">Back to the organiser</button></p>':''}`;
+$('guest').querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;ord=ord.includes(j)?ord.filter(x=>x!==j):[...ord,j];if(ord.length===set.length-1)ord.push(range(set.length).find(x=>!ord.includes(x)));show()});
+if(full){const c=K.packAnswer(i,ord);$('gc').onclick=async()=>{$('gc').textContent=await clip(c)?'Copied':'Please copy it by hand'};$('gr').onclick=()=>{ord=[];show()};if($('gs'))$('gs').onclick=()=>navigator.share({text:c}).catch(()=>{})}
+if($('gb'))$('gb').onclick=()=>{$('guest').hidden=true;$('host').hidden=false;top_(false)}};show();window.scrollTo(0,0)}
+/* dropout */
+let ds=1;function net(id,tx,v,S){const M=K.meetings(v,S),W=360,at=i=>[180+150*Math.cos(2*Math.PI*i/v-1.57),180+150*Math.sin(2*Math.PI*i/v-1.57)],root=range(v),f=a=>root[a]===a?a:(root[a]=f(root[a]));S.forEach(s=>s.forEach(b=>root[f(b)]=f(s[0])));const size={};range(v).forEach(a=>size[f(a)]=(size[f(a)]||0)+1);const big=+Object.entries(size).sort((a,b)=>b[1]-a[1])[0][0];let s='';for(let i=0;i<v;i++)for(let j=0;j<i;j++)if(M[i][j]){const a=at(i),b=at(j);s+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="var(--s1)" stroke-width="1.5" stroke-opacity="${Math.min(.95,.25+.2*M[i][j])}"/>`}for(let i=0;i<v;i++){const[x,y]=at(i);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${f(i)===big?'var(--s1)':'var(--s2)'}" stroke="var(--panel)" stroke-width="2"/>`}
+$(id).innerHTML=`<svg viewBox="0 0 ${W} ${W}" style="max-width:380px" role="img" aria-label="Network of recipes">${s}</svg>`;const e=K.promisedError(v,S),n=Object.keys(size).length;$(tx).textContent=n>1?`${n} groups that cannot be compared with each other (orange: cut off from most others).`:`All connected. Average error ${fmt(e,2)} on the logit scale.`}
+function drop(){const v=val('v'),m=val('m'),q=val('q')/100;out('v',v);out('m',m);out('q',val('q')+' %');const u=K.random(ds*991),keep=range(m).map(()=>u()>=q),A=K.assign(v,3,m,ds).filter((_,i)=>keep[i]),B=K.assignAtRandom(v,3,m,ds).filter((_,i)=>keep[i]);net('g1','t1',v,A);net('g2','t2',v,B)}
+live(['v','m','q'],drop);$('ag').onclick=()=>{ds++;drop()};host();
+const go=()=>{const h=new URLSearchParams(location.hash.slice(1)),p=h.get('p');if(!p)return;try{guest(K.unpackPlan(p),h.get('i')?+h.get('i')-1:null,false)}catch{top_(true);$('guest').hidden=false;$('guest').innerHTML='<p><b>This link is not complete.</b> Please ask for it again, or copy it once more.</p>'}};window.addEventListener('hashchange',go);go();
+</script>
+</body>
+</html>

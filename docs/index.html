@@ -70,7 +70,7 @@ const T=A=>A[0].map((_,j)=>A.map(r=>r[j]));
 const mul=(A,B)=>{const m=B[0].length;return A.map(r=>{const o=new Array(m).fill(0);r.forEach((a,k)=>{if(a)for(let j=0;j<m;j++)o[j]+=a*B[k][j]});return o})};
 function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...range(n).map(j=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=c;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
 const trace=A=>A.reduce((s,r,i)=>s+r[i],0);
-function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let t=Math.ceil(a/s-1e-9)*s;t<=b+s*1e-9;t+=s)o.push(+t.toPrecision(12));return o}
+function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let i=Math.ceil(a/s-1e-9);i*s<=b+s*1e-9;i++)o.push(+(i*s).toPrecision(12));return o}
 const short=t=>Math.abs(t)>=1e5?t.toLocaleString('en-US',{notation:'compact'}):(''+(+t.toPrecision(6))).replace('-','−');
 /* line and point chart: {x:[a,b], y:[a,b], xl, yl, h, series:[{name,color,pts,dash,dots,area}], marks:[{x|y,label}], fx, fy} */
 function chart(id,o){const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),H=o.h||270,L=58,R=16,TT=26,B=42,X=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R),Y=v=>H-B-(v-o.y[0])/(o.y[1]-o.y[0])*(H-B-TT),cl=v=>Math.max(o.y[0],Math.min(o.y[1],v));
@@ -323,13 +323,20 @@ function rankAtRandom(set, strength, u) {
 /**
  * Numbers instead of ranks (points, grams, centimetres): recipe effects after removing the level
  * of each person. This is the mixed model with persons treated as fixed.
- * data: [{ set: [recipes], values: [numbers] }]
+ * data: [{ set: [recipes], values: [numbers] }]. A sample that somebody did not score is null, "" or
+ * NaN and is left out. A person with a single score says nothing about differences.
  */
 function compareNumbers(v, data) {
   const C = range(v).map(() => new Array(v).fill(1 / v));
   const b = new Array(v).fill(0);
-  let [ss, n] = [0, 0];
-  for (const { set, values } of data) {
+  let [ss, n, people] = [0, 0, 0];
+  const given = (y) => y !== null && y !== undefined && y !== "" && Number.isFinite(+y);
+  for (const one of data) {
+    if (one.set.length !== one.values.length) throw new Error("one value for each recipe, please");
+    const keep = one.set.map((_, i) => i).filter((i) => given(one.values[i]));
+    if (keep.length < 2) continue;
+    const [set, values] = [keep.map((i) => one.set[i]), keep.map((i) => +one.values[i])];
+    people++;
     const m = values.reduce((s, y) => s + y, 0) / set.length;
     set.forEach((a, i) => {
       b[a] += values[i] - m;
@@ -343,7 +350,7 @@ function compareNumbers(v, data) {
   if (!V) throw new Error("the recipes fall into groups that nobody compared");
   const effect = V.map((r) => r.reduce((s, x, j) => s + x * b[j], 0));
   const rest = ss - effect.reduce((s, x, i) => s + x * b[i], 0);
-  const df = n - data.length - v + 1;
+  const df = n - people - v + 1;
   const s2 = df > 0 ? rest / df : NaN;
   const cov = V.map((r) => r.map((x) => (x - 1 / v) * s2));
   return { strength: effect, cov, se: cov.map((r, i) => Math.sqrt(r[i])), df };
@@ -393,10 +400,11 @@ function packAnswer(person, order) {
   const r = order.map((i) => "ABCDEFGH"[i]).join("");
   return `K-${s}-${r}-${check(s + r)}`;
 }
+/** Capital letters, and a simple hyphen for the dashes that phones and mail programs put in. */
+const plain = (text) => text.toUpperCase().replace(/\s*[\u2010-\u2015\u2212]\s*/g, "-");
 function unpackAnswer(text) {
-  const m = text
+  const m = plain(text)
     .trim()
-    .toUpperCase()
     .match(/^K-([A-HJ-NP-Z2-9]{1,4})-([A-H]{2,8})-([A-HJ-NP-Z2-9])$/);
   if (!m) return null;
   const person = [...m[1]].reduce((a, c) => a * 32 + LETTERS.indexOf(c), 0);
@@ -407,7 +415,7 @@ function unpackAnswer(text) {
 
 /** All codes in a text -> rankings. Repeated answers of a volunteer: the last one counts. */
 function collect(text, sets) {
-  const found = text.toUpperCase().match(/K-[A-Z0-9]{1,4}-[A-Z]{2,8}-[A-Z0-9]\b/g) ?? [];
+  const found = plain(text).match(/K-[A-Z0-9]{1,4}-[A-Z]{2,8}-[A-Z0-9]\b/g) ?? [];
   const answers = new Map();
   let bad = 0;
   for (const f of found) {

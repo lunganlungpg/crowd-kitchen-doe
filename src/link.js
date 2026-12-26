@@ -41,10 +41,11 @@ export function packAnswer(person, order) {
   const r = order.map((i) => "ABCDEFGH"[i]).join("");
   return `K-${s}-${r}-${check(s + r)}`;
 }
+/** Capital letters, and a simple hyphen for the dashes that phones and mail programs put in. */
+const plain = (text) => text.toUpperCase().replace(/\s*[\u2010-\u2015\u2212]\s*/g, "-");
 export function unpackAnswer(text) {
-  const m = text
+  const m = plain(text)
     .trim()
-    .toUpperCase()
     .match(/^K-([A-HJ-NP-Z2-9]{1,4})-([A-H]{2,8})-([A-HJ-NP-Z2-9])$/);
   if (!m) return null;
   const person = [...m[1]].reduce((a, c) => a * 32 + LETTERS.indexOf(c), 0);
@@ -55,7 +56,7 @@ export function unpackAnswer(text) {
 
 /** All codes in a text -> rankings. Repeated answers of a volunteer: the last one counts. */
 export function collect(text, sets) {
-  const found = text.toUpperCase().match(/K-[A-Z0-9]{1,4}-[A-Z]{2,8}-[A-Z0-9]\b/g) ?? [];
+  const found = plain(text).match(/K-[A-Z0-9]{1,4}-[A-Z]{2,8}-[A-Z0-9]\b/g) ?? [];
   const answers = new Map();
   let bad = 0;
   for (const f of found) {
